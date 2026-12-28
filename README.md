@@ -2,15 +2,15 @@
 
 [**Rapport fictif · Sample report**](https://pliquartz.github.io/raccord-srt/) · [**ZIP hors ligne · Offline ZIP**](https://github.com/PliQuartz/raccord-srt/releases/download/v1.0.0/raccord-srt-1.0.0.zip) · [MIT](LICENSE)
 
-**Douze sous-titres décalés de 1,8 seconde. Deux à relire.** Ouvrez le [rapport fictif](https://pliquartz.github.io/raccord-srt/) pour voir l’accent corrigé au repère **4** et les **320 ms** supplémentaires au repère **9**.
+**Douze sous-titres commencent 1,8 seconde plus tard. Deux sont à relire.** Ouvrez le [rapport fictif](https://pliquartz.github.io/raccord-srt/) pour voir l’accent corrigé au repère **4** et les **320 ms** supplémentaires au repère **9**.
 
-Pour le lire hors ligne, extrayez tout le ZIP et ouvrez `rapport.html`. Le rapport se lit dans un navigateur, même sans Python. Pour refaire le calcul, utilisez les fichiers [avant](exemples/avant.srt) et [après](exemples/apres.srt). Les rapports contiennent tous les dialogues et les noms des fichiers. Gardez vos rapports de travail privés.
+La démo montre un exemple fixe. Pour le lire hors ligne, extrayez tout le ZIP et ouvrez `rapport.html`. Le rapport se lit dans un navigateur, même sans Python. Pour refaire le calcul, utilisez les fichiers [avant](exemples/avant.srt) et [après](exemples/apres.srt). Les rapports contiennent tous les dialogues et les noms des fichiers. Gardez vos rapports de travail privés.
 
 [![Au repère 4, à bord retrouve son accent. Au 9, la réplique reste affichée 320 ms de plus.](apercu.png)](https://pliquartz.github.io/raccord-srt/)
 
 ## Quick start
 
-**All 12 subtitles moved by 1.8 seconds. Two need a closer look.** Extract the entire ZIP, then open `rapport.html` in a browser. Choose **4** to spot the corrected accent and **9** for the extra 320 ms. The report and command output are in French.
+**All 12 subtitles start 1.8 seconds later. Two need a closer look.** Extract the entire ZIP, then open `rapport.html` in a browser. Choose **4** to spot the corrected accent and **9** for the extra 320 ms. The report and command output are in French.
 
 Use Python 3.10+ to compare two UTF-8 SRT files locally. All 36 tests passed on Windows with Python 3.10.11 and 3.13.2. No extra packages are required. To create your own report, run the following command in the extracted folder.
 
@@ -19,6 +19,8 @@ python -I -B raccord.py exemples/avant.srt exemples/apres.srt --html review.html
 ```
 
 With one file, Raccord compares it to the standard Git index. For a custom index, use two exports instead. Cues are matched by number, so check renumbering by hand. Keep your reports private. They include every line of dialogue and both filenames.
+
+**Try this offline.** Copy `exemples/deux-decalages.srt` to `sept.srt` next to `raccord.py`. Replace only cue 7’s timing line with the one from cue 7 in `exemples/apres.srt`. Run `python -I -B raccord.py exemples/avant.srt sept.srt`. Which cue numbers still need review? If the result differs, give only the expected and observed cue numbers. Keep dialogue, reports, paths, screenshots and terminal output private.
 
 ## Essayer en une minute
 
@@ -97,9 +99,11 @@ Version 1.0 · Essais sur Windows x64 avec Python 3.10.11 et 3.13.2, Git 2.56.0.
 
 La scène et les trois extraits sont fictifs. Les tests sur les chemins et les index Git reprennent des défauts signalés pendant la relecture.
 
-Ne publiez aucun rapport de travail. Pour signaler une correction manquée ou une fausse alerte, joignez deux extraits inventés, le résultat attendu, la commande utilisée et les versions de Python et de Git si nécessaire. Pour proposer un correctif, ajoutez un test qui reproduit l’écart.
+**À vérifier hors ligne.** Copiez `exemples/deux-decalages.srt` sous le nom `sept.srt` à côté de `raccord.py`. Au repère 7, remplacez uniquement la ligne de minutage par celle du 7 de `exemples/apres.srt`. Lancez `python -I -B raccord.py exemples/avant.srt sept.srt`. Quels numéros restent à relire ? Pour signaler un écart, indiquez seulement les numéros attendus et obtenus. Gardez les dialogues, rapports, chemins, captures et sorties du terminal privés.
 
-[Signaler un problème · Report an issue](https://github.com/PliQuartz/raccord-srt/issues) · Use invented dialogue and filenames only. Do not attach a working report.
+Pour proposer un correctif, ajoutez un test qui reproduit l’écart.
+
+[Signaler un problème · Report an issue](https://github.com/PliQuartz/raccord-srt/issues) · Please give the expected and observed cue numbers only. No files or screenshots.
 
 ---
 
