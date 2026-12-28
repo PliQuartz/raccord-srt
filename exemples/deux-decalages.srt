@@ -1,0 +1,48 @@
+1
+00:00:02,800 --> 00:00:05,000
+La brume est descendue sur le lac.
+
+2
+00:00:05,800 --> 00:00:08,200
+On voit encore la rive ?
+
+3
+00:00:08,800 --> 00:00:10,900
+Juste la lampe du débarcadère.
+
+4
+00:00:11,800 --> 00:00:14,300
+Il reste une place a bord.
+
+5
+00:00:14,800 --> 00:00:17,400
+Et le vélo ?
+
+6
+00:00:17,800 --> 00:00:20,050
+Posez-le contre la rambarde,
+à côté des filets.
+
+7
+00:00:20,300 --> 00:00:22,050
+On part ?
+
+8
+00:00:23,300 --> 00:00:25,300
+Quand la cloche sonnera.
+
+9
+00:00:26,300 --> 00:00:28,600
+Gardez la lampe allumée.
+
+10
+00:00:29,300 --> 00:00:31,700
+Quelqu’un arrive en courant.
+
+11
+00:00:32,300 --> 00:00:34,800
+Un instant !
+
+12
+00:00:35,300 --> 00:00:37,300
+C’est la personne qui tient la cloche.
