@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from dataclasses import dataclass
+from functools import cached_property
 from html import escape
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import stat
 import subprocess
 import sys
 
-VERSION = "1.0"
+VERSION = "1.1.0"
 MAX_BYTES = 4 * 1024 * 1024
 MAX_CUES = 10_000
 MAX_TEXT = 8_192
@@ -82,6 +83,31 @@ class Review:
     def structure(self):
         return self.left.cues.keys() != self.right.cues.keys()
 
+    @cached_property
+    def references(self) -> dict[int, int]:
+        """Ancien numéro vers nouveau numéro, sans changer les paires de la revue."""
+        # Zéro milliseconde peut être attesté. Sans vote, zéro est une valeur par défaut.
+        # Un renvoi unique implique deux repères distincts hors du groupe des témoins.
+        if not self.votes or len(self.rows) - self.votes < 2:
+            return {}
+
+        def unique(cues, offset):
+            index = {}
+            for number, cue in cues.items():
+                key = (cue.start + offset, cue.end + offset, cue.text)
+                # Même un repère regroupé peut rendre la correspondance ambiguë.
+                index[key] = None if key in index else number
+            return index
+
+        before = unique(self.left.cues, self.shift)
+        after = unique(self.right.cues, 0)
+        links = {}
+        for key, old in before.items():
+            new = after.get(key)
+            if old is not None and new is not None and old != new:
+                links[old] = new
+        return links
+
     @property
     def notices(self):
         notes = []
@@ -91,6 +117,15 @@ class Review:
         if (self.left.style != self.right.style or "mixte" in self.left.style
                 or "lignes vides en plus" in self.left.style):
             notes.append(f"Format avant · {self.left.style}. Après · {self.right.style}.")
+        if self.references:
+            if len(self.references) == 1:
+                old, new = next(iter(self.references.items()))
+                detail = (f"Après décalage, l’ancien n° {old} et le nouveau n° {new} "
+                          "ont le même texte, le même début et la même fin.")
+            else:
+                detail = (f"{len(self.references)} renvois signalent un texte et deux bornes "
+                          "identiques après décalage.")
+            notes.append(f"Numérotation à vérifier. {detail} Les écarts restent calculés par numéro.")
         return notes
 
 
@@ -322,6 +357,8 @@ def console(review, show_all):
             if cue:
                 prefix = f"  {label}  {timing(cue)}  "
                 print(prefix + text.replace("\n", "\n" + " " * len(prefix)))
+        if row.number in review.references:
+            print(f"  Renvoi · Avant n° {row.number} → Après n° {review.references[row.number]}")
 
 
 def changed_text(old, new, *, html=True):
@@ -347,7 +384,12 @@ def changed_text(old, new, *, html=True):
     return mark(old, "del"), mark(new, "ins")
 
 
-def panel(row):
+def side_id(number, label):
+    """Fragments ASCII distincts. Le fragment #rN continue de viser la fiche entière."""
+    return f"r{number}-{'avant' if label == 'Avant' else 'apres'}"
+
+
+def panel(row, *, previous=None, following=None):
     labels = " · ".join(row.labels)
     texts = dialogue_pair(row, html=True)
     parts = []
@@ -358,16 +400,28 @@ def panel(row):
         times = [clock(cue.start), clock(cue.end)]
         if row.residual and label == "Après":
             times = [f"<mark>{t}</mark>" if d else t for t, d in zip(times, row.residual)]
-        parts.append(f'<div class="side"><span>{label}</span><div class="time">{times[0]} → {times[1]}</div>'
-                     f'<p dir="auto">{body}</p></div>')
+        number, side = (following, "Après") if label == "Avant" else (previous, "Avant")
+        caption, target, link = label, "", ""
+        if number is not None:
+            # La cible reçoit le focus sans ajouter d’arrêt à la lecture ordinaire.
+            # Le premier lien dans cette moitié est toujours le trajet inverse.
+            caption = f"N° {row.number} · {label}"
+            target = (f' id="{side_id(row.number, label)}" tabindex="-1" '
+                      f'role="group" aria-label="{caption}"')
+            link = (f'<a class="renvoi" href="#{side_id(number, side)}">'
+                    f'Voir le n° {number} ({side.lower()})</a>')
+        parts.append(f'<div class="side"{target}><span>{caption}</span>'
+                     f'<div class="time">{times[0]} → {times[1]}</div>'
+                     f'<p dir="auto">{body}</p>{link}</div>')
     expected = ""
     if row.shift and row.residual and any(row.residual):
         values = (row.before.start + row.shift, row.before.end + row.shift)
         times = [clock(t) if t >= 0 else "−" + clock(-t) for t in values]
         expected = f'<p class="expected">Avec le seul décalage commun · <b>{times[0]} → {times[1]}</b></p>'
+    layout = "pair linked" if previous is not None or following is not None else "pair"
     return (f'<article id="r{row.number}" tabindex="-1">'
             f'<h3><span class="num">N° {row.number}</span>{labels}</h3>'
-            f'<div class="pair">{"".join(parts)}</div>{expected}</article>')
+            f'<div class="{layout}">{"".join(parts)}</div>{expected}</article>')
 
 
 def grouped_html(rows, shift):
@@ -383,6 +437,24 @@ def grouped_html(rows, shift):
     )
     return (f'<section class="rest"><h2>Repères regroupés <small>{len(rows)}</small></h2>'
             f'<p>{meaning}</p><ul>{items}</ul></section>')
+
+
+LINK_STYLES = """
+.renvoi {
+  display: inline-block; margin-top: .6rem; padding: .55rem .78rem; border-radius: .42rem;
+  background: var(--foam); color: var(--sea); font-size: .92rem; font-weight: 600;
+  text-underline-offset: .18em; overflow-wrap: anywhere;
+}
+.renvoi:hover, .renvoi:focus-visible { background: var(--sea); color: white }
+@media screen {
+  .linked .side { padding-block: .9rem; scroll-margin-block-start: .82rem }
+  .linked .side > span { display: block; width: fit-content; margin: 0 0 .32rem }
+  .side:target { outline: 3px solid var(--sea); outline-offset: -3px; border-radius: .62rem; background: #f2faf6 }
+  .side:target > span {
+    background: var(--sea); color: white; border-radius: .12rem; box-shadow: 0 0 0 .23rem var(--sea);
+  }
+}
+"""
 
 
 def report(review):
@@ -412,9 +484,15 @@ def report(review):
     if todo:
         note = ("Les écarts de début et de fin sont mesurés après le décalage commun."
                 if review.shift else "Les écarts sont mesurés par rapport à l’original.")
+        links = review.references
+        reverse = {new: old for old, new in links.items()}
+        panels = "".join(panel(r, previous=reverse.get(r.number), following=links.get(r.number))
+                         for r in todo)
         issues = ('<section class="issues"><h2>À relire</h2>'
-                  f'<p>{note}</p>{"".join(panel(r) for r in todo)}</section>')
+                  f'<p>{note}</p>{panels}</section>')
     css = Path(__file__).with_name("rapport.css").read_text(encoding="utf-8")
+    if review.references:
+        css += LINK_STYLES
     return f"""<!doctype html>
 <html lang="fr">
 <head>

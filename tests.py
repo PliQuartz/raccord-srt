@@ -16,6 +16,8 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 BEFORE = HERE / "exemples" / "avant.srt"
 AFTER = HERE / "exemples" / "apres.srt"
+STUDIO = [HERE / "exemples" / f"studio-{nom}.srt" for nom in ("avant", "apres")]
+PONT = [HERE / "exemples" / f"pont-{nom}.srt" for nom in ("avant", "apres")]
 R = SimpleNamespace(**runpy.run_path(str(HERE / "raccord.py")))
 
 
@@ -160,6 +162,202 @@ class Balises(HTMLParser):
                 self.links.append(value)
 
 
+class Renvois(unittest.TestCase):
+    def verifier_trajets(self, page, paires):
+        """Vérifie les deux extrémités et le premier lien de chaque côté concerné."""
+        balises = Balises(page)
+        self.assertEqual(len(balises.ids), len(set(balises.ids)))
+        self.assertNotIn("script", balises.tags)
+        self.assertTrue(all(lien.startswith("#") and lien[1:] in balises.ids for lien in balises.links))
+        attendus = {}
+        for avant, apres in paires.items():
+            attendus[f"r{avant}-avant"] = (avant, 0, f"r{apres}-apres", f"Voir le n° {apres} (après)")
+            attendus[f"r{apres}-apres"] = (apres, 1, f"r{avant}-avant", f"Voir le n° {avant} (avant)")
+        self.assertEqual({i for i in balises.ids if "-" in i}, set(attendus))
+        self.assertEqual(page.count('class="renvoi"'), len(attendus))
+        for cible, (n, colonne, inverse, libelle) in attendus.items():
+            fiche = page.split(f'<article id="r{n}"')[1].split("</article>")[0]
+            cellules = fiche.split('<div class="side"')[1:]
+            self.assertEqual(len(cellules), 2)
+            bloc = cellules[colonne]
+            debut = bloc.split(">", 1)[0]
+            self.assertIn(f'id="{cible}"', debut)
+            self.assertIn('tabindex="-1"', debut)
+            nom = f"N° {n} · " + ("Avant" if colonne == 0 else "Après")
+            self.assertIn(f'aria-label="{nom}"', debut)
+            self.assertIn(f"<span>{nom}</span>", bloc)
+            self.assertEqual(Balises(bloc).links, ["#" + inverse])
+            self.assertIn(f'<a class="renvoi" href="#{inverse}">{libelle}</a>', bloc)
+            self.assertLess(bloc.index('class="time"'), bloc.index('<p dir="auto">'))
+            self.assertLess(bloc.index('</p>'), bloc.index('class="renvoi"'))
+
+    def test_pont_quatre_trajets_et_anciens_fragments(self):
+        revue = R.load(PONT)
+        self.assertEqual((revue.shift, revue.votes, revue.references), (0, 3, {4: 5, 5: 4}))
+        page = R.report(revue)
+        self.assertEqual(page, (HERE / "pont.html").read_text(encoding="utf-8"))
+        self.verifier_trajets(page, {4: 5, 5: 4})
+        self.assertIn("N° 4</span>Texte · Fin +600 ms", page)
+        self.assertIn("N° 5</span>Texte · Fin -600 ms", page)
+        for texte in ("[La cloche tinte]", "PONT LEVÉ", "00:00:09,400", "00:00:10,000"):
+            self.assertEqual(page.count(texte), 2)
+        for ancien in ["haut"] + [f"r{n}" for n in range(1, 6)]:
+            self.assertIn(ancien, Balises(page).ids)
+            self.assertIn("#"+ancien, Balises(page).links)
+        self.assertIn(".side:target", page)
+
+    def test_pont_un_chiffre_et_une_seule_paire(self):
+        original = R.load(PONT)
+        a, b = original.left, original.right
+        b.cues[4] = R.Cue(8000, 10001, "PONT LEVÉ")
+        for origine, fin, paires, ecart in [(a,b,{4:5},"+601"),(b,a,{5:4},"-601")]:
+            revue = R.compare(origine, fin)
+            self.assertEqual(revue.references, paires)
+            self.assertEqual(changes(revue)[4], ["Texte", f"Fin {ecart} ms"])
+            self.assertEqual(set(changes(revue)), {4,5})
+            self.verifier_trajets(R.report(revue), paires)
+
+    def test_pont_doublon_avec_un_temoin_regroupe(self):
+        pont = R.load(PONT)
+        a, b = scene(4), scene(4)
+        a.cues[3] = b.cues[3] = b.cues[4] = pont.left.cues[4]
+        a.cues[4] = pont.left.cues[5]
+        for origine, fin, ecart in [(a, b, "-600"), (b, a, "+600")]:
+            revue = R.compare(origine, fin)
+            self.assertEqual(revue.votes, 3)
+            self.assertEqual(changes(revue), {4: ["Texte", f"Fin {ecart} ms"]})
+            page = R.report(revue)
+            self.verifier_trajets(page, {})
+            self.assertIn(f"N° 4</span>Texte · Fin {ecart} ms", page)
+            self.assertNotIn("Numérotation à vérifier", page)
+
+    def test_trois_numeros_et_deux_destinations_par_fiche(self):
+        a, b = scene(7), scene(7, 1250)
+        b.cues[5], b.cues[6], b.cues[7] = b.cues[7], b.cues[5], b.cues[6]
+        for origine, fin, paires in [(a,b,{5:6,6:7,7:5}), (b,a,{5:7,6:5,7:6})]:
+            revue = R.compare(origine, fin)
+            self.assertEqual(revue.references, paires)
+            self.assertEqual(set(changes(revue)), {5,6,7})
+            self.verifier_trajets(R.report(revue), paires)
+
+    def test_texte_present_deux_fois_et_ecarts_conserves(self):
+        revue = R.load(STUDIO)
+        self.assertEqual((revue.shift, revue.votes), (800, 3))
+        self.assertEqual(changes(revue), {n: ["Texte", "Début -2000 ms", "Fin -2000 ms"]
+                                          for n in (4, 5)})
+        self.assertEqual(revue.references, {4: 5})
+        self.assertEqual(R.load(STUDIO[::-1]).references, {5: 4})
+        self.assertEqual(revue.rows[3].before, R.Cue(9000, 10000, "Encore."))
+        self.assertEqual(revue.rows[4].after, R.Cue(9800, 10800, "Encore."))
+
+    def test_une_seule_borne_ou_le_texte_differe(self):
+        for debut, fin, texte in [(9801, 10800, "Encore."), (9800, 10799, "Encore."),
+                                   (9800, 10800, "encore."), (9800, 10800, "Encore. "),
+                                   (9800, 10800, "Encore.\nEncore.")]:
+            with self.subTest(debut=debut, fin=fin, texte=texte):
+                original = R.load(STUDIO)
+                a, b = original.left, original.right
+                b.cues[5] = R.Cue(debut, fin, texte)
+                revue = R.compare(a, b)
+                self.assertEqual(revue.references, {})
+                self.assertNotIn("renvoi", R.report(revue).lower())
+
+    def test_plusieurs_candidats_sur_un_cote_ou_les_deux(self):
+        for gauche, droite in [(True, False), (False, True), (True, True)]:
+            with self.subTest(gauche=gauche, droite=droite):
+                a, b = scene(7), scene(7, 100)
+                b.cues[6] = b.cues[5]
+                b.cues[5] = R.Cue(23600, 24100, "Ajout")
+                if gauche:
+                    a.cues[7] = a.cues[5]
+                if droite:
+                    b.cues[7] = b.cues[6]
+                for avant, apres in [(a, b), (b, a)]:
+                    revue = R.compare(avant, apres)
+                    self.assertEqual(revue.votes, 4 + int(gauche and droite))
+                    self.assertEqual(revue.references, {})
+
+    def test_une_copie_regroupee_compte_aussi(self):
+        a, b = scene(5), scene(5, 100)
+        a.cues[4] = a.cues[1]
+        b.cues[5] = b.cues[1]
+        revue = R.compare(a, b)
+        self.assertEqual((revue.votes, set(changes(revue))), (3, {4, 5}))
+        self.assertEqual(revue.references, {})
+        self.verifier_trajets(R.report(revue), {})
+
+    def test_zero_atteste_ou_absence_de_majorite(self):
+        for n, temoins in [(4, 2), (5, 3), (6, 3)]:
+            a, b = scene(n), scene(n)
+            b.cues[n] = b.cues[n - 1]
+            for k in range(temoins + 1, n):
+                b.cues[k] = R.Cue(999, 1111, "Autre")
+            revue = R.compare(a, b)
+            self.assertEqual(revue.shift, 0)
+            self.assertEqual(revue.references, {4: 5} if n == 5 else {})
+        a, b = scene(6), scene(6)
+        b.cues[7] = b.cues.pop(6)
+        self.assertTrue(R.compare(a, b).structure)
+        self.assertEqual(R.compare(a, b).references, {})
+
+    def test_permutation_et_numeros_discontinus(self):
+        a, b = scene(5), scene(5, -500)
+        a.cues[999999999] = a.cues.pop(5)
+        b.cues[999999999], b.cues[4] = b.cues[4], b.cues.pop(5)
+        revue = R.compare(a, b)
+        self.assertEqual(revue.references, {4: 999999999, 999999999: 4})
+        self.assertEqual(set(changes(revue)), {4, 999999999})
+        self.verifier_trajets(R.report(revue), {4: 999999999, 999999999: 4})
+
+    def test_valeurs_et_liens_dans_les_deux_sens(self):
+        page = R.report(R.load(STUDIO))
+        self.assertEqual((HERE / "renvois.html").read_text(encoding="utf-8"), page)
+        self.assertIn("Numérotation à vérifier", page)
+        self.assertIn("l’ancien n° 4 et le nouveau n° 5", page)
+        self.assertIn("00:00:09,800 → 00:00:10,800", page)
+        ecart = "Texte · Début -2000 ms · Fin -2000 ms"
+        self.assertEqual(page.count(ecart + "</h3>"), 2)
+        for numero in (4, 5):
+            self.assertIn(f'aria-label="Repère {numero} · {ecart}"', page)
+        self.assertEqual(page.count("<mark>"), 4)
+        self.verifier_trajets(page, {4: 5})
+        balises = Balises(page)
+        self.assertEqual(len(balises.ids), len(set(balises.ids)))
+        self.assertEqual(set(balises.links), {"#" + k for k in balises.ids})
+
+    def test_sans_barre_de_navigation_et_sans_dialogue_dans_le_renvoi(self):
+        a, b = scene(25), scene(25, 350)
+        texte = "<script>fictif</script>\n& É"
+        a.cues[24] = R.Cue(120000, 122000, texte)
+        b.cues[25] = R.Cue(120350, 122350, texte)
+        page = R.report(R.compare(a, b))
+        self.assertNotIn("<nav", page)
+        self.assertNotIn("<script>", page)
+        self.verifier_trajets(page, {24: 25})
+        self.assertEqual(set(Balises(page).links), {"#haut", "#r24-avant", "#r25-apres"})
+        self.assertEqual(page.count("fictif"), 2)
+
+    def test_ambiguites_locales_et_renvois_distincts(self):
+        a, b = scene(9), scene(9, 100)
+        b.cues[6], b.cues[7] = b.cues[7], b.cues[6]
+        a.cues[8] = a.cues[1]
+        b.cues[9] = b.cues[1]
+        revue = R.compare(a, b)
+        self.assertEqual(revue.references, {6: 7, 7: 6})
+        self.assertIn("2 renvois", revue.notices[-1])
+        self.assertEqual(set(changes(revue)), {6, 7, 8, 9})
+        self.assertEqual(R.report(revue).count('class="renvoi"'), 4)
+
+    def test_maximum_de_repetitions(self):
+        a, b = scene(R.MAX_CUES), scene(R.MAX_CUES, 100)
+        for k in a.cues:
+            a.cues[k] = R.Cue(1000, 2000, "Oui")
+            b.cues[k] = R.Cue(1100, 2100, "Oui" if k <= 5001 else "Non")
+        revue = R.compare(a, b)
+        self.assertEqual(revue.votes, 5001)
+        self.assertEqual(revue.references, {})
+
+
 class Rapport(unittest.TestCase):
     def test_liens_et_valeurs(self):
         html = R.report(R.load([BEFORE, AFTER]))
@@ -235,6 +433,24 @@ class Isolated(unittest.TestCase):
 
 
 class Commande(Isolated):
+    def test_version_et_deux_entrees_du_rapport_principal(self):
+        version = self.app("--version")
+        self.assertEqual((version.returncode, version.stdout.strip()), (0, "Raccord SRT 1.1.0"))
+        page = (HERE / "rapport.html").read_text(encoding="utf-8")
+        self.assertEqual(page, (HERE / "index.html").read_text(encoding="utf-8"))
+        self.assertIn(version.stdout.strip() + " · 12 repères", page)
+
+    def test_renvoi_sans_recopier_le_dialogue(self):
+        initial = tree(self.root)
+        for options in ((), ("--tout",)):
+            proc = self.app(*options, *STUDIO)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout.count("Renvoi · Avant n° 4 → Après n° 5"), 1)
+            self.assertEqual(proc.stdout.count("Encore."), 4 if options else 2)
+            self.assertEqual(proc.stdout.count("Texte · Début -2000 ms · Fin -2000 ms"), 2)
+            self.assertNotIn(str(HERE), proc.stdout)
+        self.assertEqual(initial, tree(self.root))
+
     def test_index_non_standard_sans_acces_au_depot(self):
         for value in ("selection.index", "ailleurs/privé.bin", "", ".git/index/"):
             with self.subTest(index=value), patch.dict(os.environ, {"GIT_INDEX_FILE": value}, clear=True), \
@@ -334,6 +550,20 @@ class Git(Isolated):
         call = self.execute("git", "--literal-pathspecs", *args)
         self.assertEqual(call.returncode, 0, call.stderr)
         return call.stdout
+
+    def test_renvoi_index_et_travail(self):
+        cible = self.work / "prise [fr].srt"
+        cible.write_bytes(STUDIO[0].read_bytes())
+        self.git("add", "--", cible.name)
+        cible.write_bytes(STUDIO[1].read_bytes())
+        initial = tree(self.root)
+        proc = self.app(cible.name, "--html", "essai.html")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Renvoi · Avant n° 4 → Après n° 5", proc.stdout)
+        page = self.work / "essai.html"
+        self.assertIn('class="renvoi" href="#r5-apres"', page.read_text(encoding="utf-8"))
+        page.unlink()
+        self.assertEqual(initial, tree(self.root))
 
     def test_index_alternatif_deux_sens(self):
         path = Path("Série [fr]") / "film.srt"
