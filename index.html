@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>2 repères à relire · Raccord SRT</title>
+<style>* { box-sizing: border-box }
+:root {
+  --ink: #142f3c; --muted: #4b6269; --paper: #f6f7f3; --line: #d4dfdd;
+  --sea: #006558; --foam: #e1f2e9; --sun: #ffcc68; --gold: #794200;
+  --mono: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.5 "Segoe UI", system-ui, sans-serif }
+header { border-bottom: 1px solid var(--line); background: white }
+.bar, main, footer { width: min(100% - 3rem, 64rem); margin: auto }
+.bar, .bar strong, footer, nav > div:first-child, h2, h3 { display: flex; align-items: center }
+.bar, footer, nav > div:first-child { justify-content: space-between; gap: 1rem }
+.bar { padding-block: 1.15rem; color: var(--muted); font-size: .9rem }
+.bar strong { color: var(--ink); font-size: 1.28rem; line-height: 1.2; letter-spacing: -.045em }
+.bar em { font: bold .76rem var(--mono); margin-left: .45rem; padding: .17rem .32rem; color: var(--sea); background: var(--foam); border-radius: .28rem; letter-spacing: .02em }
+.sign { width: 2rem; height: 2rem; background: var(--ink); border-radius: .55rem; margin-right: .65rem; position: relative }
+.sign::before, .sign::after { content: ""; position: absolute; height: .31rem; width: 1rem; border-radius: .12rem; background: white; top: .6rem; left: .35rem }
+.sign::after { background: var(--sun); left: .65rem; top: 1.09rem }
+p, h1, h2, h3, ul { margin: 0 }
+.summary { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center; padding: 2.15rem 0 1.6rem }
+.summary > div, .side { min-width: 0 }
+h1 { font-size: clamp(2rem, 4.1vw, 3.25rem); font-weight: 700; letter-spacing: -.052em; line-height: 1.1 }
+.files { margin-top: .85rem; font: .94rem/1.5 var(--mono); color: var(--muted); overflow-wrap: anywhere }
+.shift { display: grid; background: var(--ink); color: white; padding: 1rem 1.4rem; border-radius: 1rem; min-width: 17.6rem }
+.shift span:first-child, .side > span, nav > div:first-child {
+  font-size: .76rem; font-weight: 700; letter-spacing: .085em; text-transform: uppercase
+}
+.shift span:first-child { color: #bae7d7 }
+.shift strong { font-size: 1.95rem; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.shift span:last-child { color: #e2ecea; font-size: .84rem; margin-top: .12rem }
+.note { padding: .6rem 1rem; border-left: .25rem solid var(--sun); background: #fff6dc; margin-bottom: 1rem; overflow-wrap: anywhere }
+nav { margin-block: 0 2.25rem }
+nav > div:first-child { color: var(--muted); margin-bottom: .55rem }
+nav span { display: flex; align-items: center; text-transform: none; font-size: .85rem; font-weight: 600; letter-spacing: 0 }
+nav i { width: .75rem; height: .75rem; background: var(--sun); border-radius: .2rem; margin-right: .45rem; border-bottom: 2px solid var(--gold) }
+.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: .35rem }
+.rail a { display: grid; place-items: center; min-height: 2.5rem; padding: .15rem; border-radius: .45rem; color: var(--ink); text-decoration: none; font: bold .94rem var(--mono); overflow-wrap: anywhere; text-align: center }
+.rail .calm { background: #e2e9e7 }
+.rail .flag { background: var(--sun); box-shadow: inset 0 -3px var(--gold) }
+.rail a:hover { color: white; background: var(--sea) }
+:focus-visible, :target:not(body) { outline: 3px solid var(--sea); outline-offset: .2rem }
+h2 { font-size: 1.45rem; line-height: 1.3; letter-spacing: -.035em; gap: .62rem }
+h2 + p { font-size: .94rem; color: var(--muted); margin: .25rem 0 1rem }
+h2 small { color: var(--muted); font: bold .85rem var(--mono); padding: .2rem .4rem; background: #e2e9e7; border-radius: .35rem }
+article, ul { background: white; border: 1px solid var(--line); border-radius: 1rem }
+article, li { scroll-margin-top: 1rem; break-inside: avoid }
+article { margin-bottom: 1.1rem; box-shadow: 0 .15rem .35rem #102f3e05 }
+h3 { padding: 1.05rem 1.4rem .65rem; gap: .85rem; font-size: 1.15rem; line-height: 1.3; letter-spacing: -.025em }
+.num { border-radius: .36rem; background: var(--sun); font: 700 .91rem var(--mono); padding: .32rem .56rem; letter-spacing: 0; flex-shrink: 0 }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .15rem 0 1.15rem }
+.side { padding: 0 1.4rem }
+.side + .side { border-left: 1px solid var(--line) }
+.side > span { color: var(--muted); margin-right: .75rem }
+.side + .side > span { color: var(--sea) }
+.time, .expected b { display: inline-block; font: .87rem/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere }
+.side p, li p { overflow-wrap: anywhere; white-space: pre-wrap; tab-size: 4 }
+.side p { margin-top: .44rem; font-size: 1.14rem; line-height: 1.45 }
+del, ins, mark { border-radius: .2rem; padding-inline: .09em; color: inherit; font-weight: 600 }
+del { color: #92332b; background: #ffe0da }
+ins { color: #005644; background: #c1f1d6; text-decoration-thickness: 2px; text-underline-offset: .16em }
+mark { color: #573800; background: #ffdf91 }
+.expected { padding: .64rem 1.4rem; background: #fbf6e8; border-radius: 0 0 1rem 1rem; font-size: .88rem; color: #57421e }
+.expected b { color: inherit; font-weight: 600 }
+.rest { margin-top: 2.2rem }
+ul { list-style: none; padding: 0 }
+li { display: grid; grid-template-columns: minmax(4rem, auto) 1fr auto; gap: 1rem; padding: 1rem 1.4rem; align-items: center; border-radius: .5rem }
+li + li { border-top: 1px solid var(--line) }
+li b { color: var(--sea); font: bold .9rem var(--mono) }
+li span { color: var(--ink) }
+footer { padding: 1.5rem 0 2rem; color: var(--muted); font-size: .86rem; flex-wrap: wrap }
+footer a { color: var(--sea); font-weight: 600; text-underline-offset: .25em }
+@media (max-width: 51rem) {
+  .bar, main, footer { width: min(100% - 2rem, 42rem) }
+  .summary, .pair { grid-template-columns: 1fr }
+  .summary { padding: 1.5rem 0 1rem; gap: 1rem }
+  .shift { min-width: 0; grid-template-columns: auto auto; align-items: center; justify-content: space-between; padding: .85rem 1rem }
+  .shift span:last-child { grid-column: 1 / -1 }
+  .shift strong { font-size: 1.32rem; text-align: right }
+  .rail { grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)) }
+  nav { margin: 0 0 1.5rem }
+  h3, li { padding: 1rem }
+  .side { padding: 0 1rem }
+  .side + .side { border: 0; border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .82rem }
+  .expected { padding: .75rem 1rem }
+  li { grid-template-columns: 1fr; gap: .4rem }
+}
+@media (max-width: 28rem) {
+  .bar > span { display: none }
+  .rail { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .side > span { display: block; margin-bottom: .16rem }
+  .time, .expected b { font-size: .78rem }
+  .shift { column-gap: .5rem }
+}
+@media print {
+  body { background: white; font-size: 10pt }
+  .bar, main, footer { width: 100% }
+  .shift { background: white; border: 1px solid }
+  .shift, .shift span:first-child, .shift span:last-child { color: black }
+  nav, footer a { display: none }
+  h2, h2 + p { break-after: avoid }
+  li, article { box-shadow: none }
+  :target:not(body) { outline: 0 }
+}
+</style>
+</head>
+<body id="haut">
+<header><div class="bar"><strong><span class="sign" aria-hidden="true"></span>Raccord <em>SRT</em></strong>
+<span>Rapport de relecture</span></div></header>
+<main>
+<div class="summary">
+<div><h1>2 repères à relire</h1><p class="files"><bdi>avant.srt</bdi> → <bdi>apres.srt</bdi></p></div>
+<div class="shift"><span>Décalage commun</span><strong>+1 800 ms</strong><span>10 sur 12 · même texte et même durée</span></div>
+</div>
+<nav aria-label="Aller à un repère"><div>Les repères<span><i></i> À relire</span></div><div class="rail"><a href="#r1" class="calm" aria-label="Repère 1 · regroupé">1</a><a href="#r2" class="calm" aria-label="Repère 2 · regroupé">2</a><a href="#r3" class="calm" aria-label="Repère 3 · regroupé">3</a><a href="#r4" class="flag" aria-label="Repère 4 · Texte">4</a><a href="#r5" class="calm" aria-label="Repère 5 · regroupé">5</a><a href="#r6" class="calm" aria-label="Repère 6 · regroupé">6</a><a href="#r7" class="calm" aria-label="Repère 7 · regroupé">7</a><a href="#r8" class="calm" aria-label="Repère 8 · regroupé">8</a><a href="#r9" class="flag" aria-label="Repère 9 · Fin +320 ms">9</a><a href="#r10" class="calm" aria-label="Repère 10 · regroupé">10</a><a href="#r11" class="calm" aria-label="Repère 11 · regroupé">11</a><a href="#r12" class="calm" aria-label="Repère 12 · regroupé">12</a></div></nav><section class="issues"><h2>À relire</h2><p>Les écarts de début et de fin sont mesurés après le décalage commun.</p><article id="r4" tabindex="-1"><h3><span class="num">N° 4</span>Texte</h3><div class="pair"><div class="side"><span>Avant</span><div class="time">00:00:10,000 → 00:00:12,500</div><p dir="auto">Il reste une place <del>a</del> bord.</p></div><div class="side"><span>Après</span><div class="time">00:00:11,800 → 00:00:14,300</div><p dir="auto">Il reste une place <ins>à</ins> bord.</p></div></div></article><article id="r9" tabindex="-1"><h3><span class="num">N° 9</span>Fin +320 ms</h3><div class="pair"><div class="side"><span>Avant</span><div class="time">00:00:25,000 → 00:00:27,300</div><p dir="auto">Gardez la lampe allumée.</p></div><div class="side"><span>Après</span><div class="time">00:00:26,800 → <mark>00:00:29,420</mark></div><p dir="auto">Gardez la lampe allumée.</p></div></div><p class="expected">Avec le seul décalage commun · <b>00:00:26,800 → 00:00:29,100</b></p></article></section><section class="rest"><h2>Repères regroupés <small>10</small></h2><p>Texte identique, début et fin décalés de la même valeur.</p><ul><li id="r1" tabindex="-1"><b>N° 1</b><p dir="auto">La brume est descendue sur le lac.</p><div class="time"><span>Avant</span> 00:00:01,000 → 00:00:03,200<br><span>Après</span> 00:00:02,800 → 00:00:05,000</div></li><li id="r2" tabindex="-1"><b>N° 2</b><p dir="auto">On voit encore la rive ?</p><div class="time"><span>Avant</span> 00:00:04,000 → 00:00:06,400<br><span>Après</span> 00:00:05,800 → 00:00:08,200</div></li><li id="r3" tabindex="-1"><b>N° 3</b><p dir="auto">Juste la lampe du débarcadère.</p><div class="time"><span>Avant</span> 00:00:07,000 → 00:00:09,100<br><span>Après</span> 00:00:08,800 → 00:00:10,900</div></li><li id="r5" tabindex="-1"><b>N° 5</b><p dir="auto">Et le vélo ?</p><div class="time"><span>Avant</span> 00:00:13,000 → 00:00:15,600<br><span>Après</span> 00:00:14,800 → 00:00:17,400</div></li><li id="r6" tabindex="-1"><b>N° 6</b><p dir="auto">Posez-le contre la rambarde,
+à côté des filets.</p><div class="time"><span>Avant</span> 00:00:16,000 → 00:00:18,250<br><span>Après</span> 00:00:17,800 → 00:00:20,050</div></li><li id="r7" tabindex="-1"><b>N° 7</b><p dir="auto">On part ?</p><div class="time"><span>Avant</span> 00:00:19,000 → 00:00:20,750<br><span>Après</span> 00:00:20,800 → 00:00:22,550</div></li><li id="r8" tabindex="-1"><b>N° 8</b><p dir="auto">Quand la cloche sonnera.</p><div class="time"><span>Avant</span> 00:00:22,000 → 00:00:24,000<br><span>Après</span> 00:00:23,800 → 00:00:25,800</div></li><li id="r10" tabindex="-1"><b>N° 10</b><p dir="auto">Quelqu’un arrive en courant.</p><div class="time"><span>Avant</span> 00:00:28,000 → 00:00:30,400<br><span>Après</span> 00:00:29,800 → 00:00:32,200</div></li><li id="r11" tabindex="-1"><b>N° 11</b><p dir="auto">Un instant !</p><div class="time"><span>Avant</span> 00:00:31,000 → 00:00:33,500<br><span>Après</span> 00:00:32,800 → 00:00:35,300</div></li><li id="r12" tabindex="-1"><b>N° 12</b><p dir="auto">C’est la personne qui tient la cloche.</p><div class="time"><span>Avant</span> 00:00:34,000 → 00:00:36,000<br><span>Après</span> 00:00:35,800 → 00:00:37,800</div></li></ul></section>
+</main>
+<footer><p>Raccord SRT 1.0 · 12 repères · Comparaison par numéro</p>
+<a href="#haut">Retour en haut ↑</a></footer>
+</body></html>
