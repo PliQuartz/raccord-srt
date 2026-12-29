@@ -1,8 +1,8 @@
 # Raccord SRT
 
-[**Rapport fictif · Sample report**](https://pliquartz.github.io/raccord-srt/) · [**Suivre une réplique · Follow a cue**](https://pliquartz.github.io/raccord-srt/pont.html#r4) · [**ZIP 1.1.0**](https://github.com/PliQuartz/raccord-srt/releases/download/v1.1.0/raccord-srt-1.1.0.zip) · [MIT](LICENSE)
+[**Rapport fictif · Sample report**](https://pliquartz.github.io/raccord-srt/) · [**Suivre une réplique · Follow a cue**](https://pliquartz.github.io/raccord-srt/pont.html#r4) · [**Une fin raccourcie · Shorter cue**](https://pliquartz.github.io/raccord-srt/pli.html#r3) · [**ZIP 1.1.1**](https://github.com/PliQuartz/raccord-srt/releases/download/v1.1.1/raccord-srt-1.1.1.zip) · [MIT](LICENSE)
 
-Raccord compare deux fichiers de sous-titres SRT par numéro. Il repère les changements de texte et de minutage en tenant compte d’un éventuel décalage commun. **Nouveau en 1.1.0** · Après un décalage attesté, un lien rapproche deux numéros si le même texte aux mêmes bornes apparaît une seule fois de chaque côté.
+Raccord compare deux fichiers de sous-titres SRT par numéro. Il repère les changements de texte et de minutage en tenant compte d’un éventuel décalage commun. Après un décalage attesté, un lien rapproche deux numéros si le même texte aux mêmes bornes apparaît une seule fois de chaque côté.
 
 **Douze sous-titres commencent 1,8 seconde plus tard. Deux sont à relire.** Ouvrez le [rapport fictif](https://pliquartz.github.io/raccord-srt/) pour voir l’accent corrigé au repère **4** et les **320 ms** supplémentaires au repère **9**.
 
@@ -22,9 +22,21 @@ python -I -B raccord.py exemples/avant.srt exemples/apres.srt --html review.html
 
 With one file, Raccord compares it to the standard Git index. For a custom index, use two exports instead. Raccord compares cues by number. *Ajout* and *Retrait* mark numbers that appear or disappear. If the number sets differ, Raccord skips shift detection and cross-links. Check where the dialogue actually changed before translating. Give the two files distinct names so you can tell them apart in the report. Keep your reports private. They include every line of dialogue and both filenames.
 
-**New in 1.1.0.** In [the bridge example](https://pliquartz.github.io/raccord-srt/pont.html#r4), follow the link under **4 · Avant**. The bell moves to **5 · Après** and still runs from 8.000 to 9.400 seconds. Press **Tab**, then **Enter** to return. The other link follows the sign. Try `pont.html` offline. A cue must match exactly once on each side by text and both times after the common shift. The differences by number remain visible. A match alone cannot explain an edit.
+In [the bridge example](https://pliquartz.github.io/raccord-srt/pont.html#r4), follow the link under **4 · Avant**. The bell moves to **5 · Après** and still runs from 8.000 to 9.400 seconds. Press **Tab**, then **Enter** to return. The other link follows the sign. Try `pont.html` offline. A cue must match exactly once on each side by text and both times after the common shift. The differences by number remain visible. A match alone cannot explain an edit.
 
 **Try this offline.** Copy `exemples/deux-decalages.srt` to `sept.srt` next to `raccord.py`. Replace only cue 7’s timing line with the one from cue 7 in `exemples/apres.srt`. Run `python -I -B raccord.py exemples/avant.srt sept.srt`. Which cue numbers still need review? If the result differs, give only the expected and observed cue numbers. Keep dialogue, reports, paths, screenshots and terminal output private.
+
+### Find a shortened cue after a global SRT shift
+
+[Open cue 3](https://pliquartz.github.io/raccord-srt/pli.html#r3) or use `pli.html` offline. The words are unchanged and the cue ends 420 ms later. Why does the report say **Fin -180 ms**?
+
+*Avant* is the first file and *Après* the second. Cues 1, 2 and 4 start and end 600 ms later. *Fin* compares the actual end with the end expected after that common shift (*Décalage commun*). Cue 3 starts exactly as expected but ends at 8.620 s instead of 8.800 s. Its duration drops from 1.200 s to 1.020 s. Check the cut against the picture.
+
+```sh
+python -I -B raccord.py exemples/pli-avant.srt exemples/pli-apres.srt
+```
+
+Reverse the two files to get a −600 ms shift and **Fin +180 ms** on the same cue.
 
 ## Essayer en une minute
 
@@ -43,6 +55,32 @@ Le minutage change sur les **12** répliques. Dix se déplacent exactement de **
 | 9 | Le décalage seul donnerait une fin à 00:00:29,100. La fin réelle est 00:00:29,420, soit **320 ms de plus**. |
 
 Pour produire une nouvelle page, ajouter `--html mon-rapport.html` à la commande. Le nom doit être libre. La page embarque sa mise en forme et s’ouvre hors ligne. Elle contient **tous les dialogues** et les noms de fichiers, y compris ceux des repères regroupés. La conserver avec les mêmes précautions que les sous-titres.
+
+## Une fin plus tardive, une réplique plus courte
+
+Dans [le pliage, repère 3](https://pliquartz.github.io/raccord-srt/pli.html#r3), « Le losange pivote. » disparaît **420 ms plus tard**. Pourquoi le rapport indique-t-il **Fin -180 ms** ?
+
+| | Début | Fin | Durée |
+| --- | ---: | ---: | ---: |
+| Avant | 7,000 s | 8,200 s | 1,200 s |
+| Avec le seul décalage de +600 ms | 7,600 s | 8,800 s | 1,200 s |
+| Après | 7,600 s | 8,620 s | 1,020 s |
+
+Les trois autres répliques ont glissé de 600 ms sans changer de durée. Pour la troisième, **8,620 − 8,800 = −0,180 s**. Son texte est intact. Vérifiez au montage si cette coupe est voulue. Le décalage commun n’établit pas à lui seul la synchronisation avec l’image.
+
+Pour refaire le rapport, comparez [le premier sous-titrage](exemples/pli-avant.srt) et [sa révision](exemples/pli-apres.srt) dans cet ordre. Ouvrez `pli.html` pour consulter le résultat fourni ou gardez un nom libre pour votre copie.
+
+```sh
+python -I -B raccord.py exemples/pli-avant.srt exemples/pli-apres.srt --html mon-pli.html
+```
+
+Pour inverser les fichiers, omettez `--html mon-pli.html` ou choisissez un autre nom. Raccord laisse le premier rapport intact. Vous devez retrouver uniquement le repère 3, avec **−600 ms** de décalage et **+180 ms** d’écart de fin.
+
+```sh
+python -I -B raccord.py exemples/pli-apres.srt exemples/pli-avant.srt
+```
+
+**Un chiffre change le diagnostic.** Dans une copie de `pli-apres.srt`, remplacez le début `00:00:07,600` du repère 3 par `00:00:07,400`. Comparez `pli-avant.srt` à cette copie. Le rapport indique `Début -200 ms · Fin -180 ms`. La réplique dure maintenant 1,220 s, soit **20 ms de plus** qu’à l’origine. Pour calculer la variation de durée, retranchez l’écart de début à l’écart de fin.
 
 ## Une réplique sous un autre numéro
 
@@ -113,7 +151,7 @@ Six répliques commencent 1 800 ms plus tard, les six autres 1 300 ms plus tard.
 
 Raccord associe les repères par numéro. Pour retenir un décalage, les deux listes de numéros doivent coïncider. Il faut au moins trois témoins et strictement plus de la moitié de tous les repères. Chaque témoin doit avoir le même texte et le même déplacement du début et de la fin, à la milliseconde près. Les écarts affichés sont les variations observées moins ce décalage. Un repère resté en place alors que les autres ont bougé ressort donc aussi.
 
-Une différence de numérotation désactive la déduction. « Ajout » et « Retrait » désignent les numéros qui apparaissent ou disparaissent. Une insertion au 6 peut créer un numéro 8 pour une ancienne réplique. Retrouvez la phrase à traduire en vérifiant le montage. En cas de renumérotation, de fusion ou de découpage, vérifier les correspondances manuellement. Un décalage majoritaire peut lui-même être une erreur. Seule une lecture avec le son et l’image permet de juger la synchronisation.
+Si les listes de numéros diffèrent, Raccord ne déduit aucun décalage et ne propose aucun renvoi. « Ajout » et « Retrait » désignent les numéros qui apparaissent ou disparaissent. Une insertion au 6 peut créer un numéro 8 pour une ancienne réplique. Retrouvez la phrase à traduire en vérifiant le montage. En cas de renumérotation, de fusion ou de découpage, vérifier les correspondances manuellement. Un décalage majoritaire peut lui-même être une erreur. Seule une lecture avec le son et l’image permet de juger la synchronisation.
 
 ## Formats acceptés
 
@@ -128,17 +166,17 @@ Une différence de numérotation désactive la déduction. « Ajout » et « Ret
 python -I -B -X utf8 tests.py
 ```
 
-Les tests créent des dossiers temporaires à côté de `tests.py`, avec des dépôts et un profil d’essai isolés, puis les retirent. Les épreuves Git sont sautées si Git est absent. Pour rejouer seulement les contrôles Git, ajouter `Git` à cette commande.
+Les tests créent des dossiers dans le répertoire temporaire du système, avec des dépôts et un profil d’essai isolés, puis les retirent. Les épreuves Git sont sautées si Git est absent. Pour rejouer seulement les contrôles Git, ajouter `Git` à cette commande.
 
 En usage normal, seule la lecture des sources est nécessaire. Le mode à un fichier lance Git en lecture locale, sans récupération d’objet distant. Il exige une version qui accepte `--no-lazy-fetch` et, pour vérifier un index explicite, `git rev-parse --path-format=absolute --git-path index`. Le mode deux exports fonctionne sans Git. L’option `--html` lit aussi `rapport.css` et demande le droit de créer un fichier dans un dossier existant.
 
 Conserver `raccord.py` et `rapport.css` ensemble. Pour retirer l’outil, supprimer la copie du dossier et, si souhaité, les rapports créés à part. Garder ses propres sous-titres hors du dossier à retirer. Aucun réglage Git à annuler.
 
-Les 53 tests ont réussi sous Windows x64 avec Python 3.10.11, 3.12.14 et 3.13.2 et Git 2.56.0.windows.4. Navigation vérifiée au clavier et au clic dans Chrome et Edge 159, de 320 × 256 à 1 280 × 800 pixels CSS. Ces deux navigateurs utilisent Chromium. Autres moteurs, lecteurs d’écran et systèmes non vérifiés.
+La version 1.1.1 ajoute un rapport et un test sur la durée. La méthode de comparaison reste celle de la 1.1.0. Le programme vise Python 3.10 ou plus récent. Pour vérifier votre environnement, lancez les 54 tests ci-dessus. Utilisez un navigateur récent pour les rapports. Le fonctionnement avec un lecteur d’écran reste à vérifier.
 
 ## Crédits et signalements
 
-Les scènes du lac, du pont et du studio sont fictives. Les tests sur les chemins et les index Git reprennent des défauts signalés pendant la relecture.
+Les scènes du lac, du pont, du studio et du pliage sont fictives. Les tests sur les chemins et les index Git reprennent des défauts signalés pendant la relecture.
 
 **À vérifier hors ligne.** Copiez `exemples/deux-decalages.srt` sous le nom `sept.srt` à côté de `raccord.py`. Au repère 7, remplacez uniquement la ligne de minutage par celle du 7 de `exemples/apres.srt`. Lancez `python -I -B raccord.py exemples/avant.srt sept.srt`. Quels numéros restent à relire ? Pour signaler un écart, indiquez seulement les numéros attendus et obtenus. Gardez les dialogues, rapports, chemins, captures et sorties du terminal privés.
 
@@ -148,4 +186,4 @@ Pour proposer un correctif, ajoutez un test qui reproduit l’écart.
 
 ---
 
-**PliQuartz** · Raccord SRT 1.1.0
+**PliQuartz** · Raccord SRT 1.1.1

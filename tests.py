@@ -371,6 +371,22 @@ class Rapport(unittest.TestCase):
         self.assertIn("<mark>00:00:29,420</mark>", html)
         self.assertEqual((HERE / "rapport.html").read_text(encoding="utf-8"), html)
 
+    def test_pliage_fin_tardive_duree_raccourcie(self):
+        pair = [HERE / "exemples" / f"pli-{name}.srt" for name in ("avant", "apres")]
+        review = R.load(pair)
+        self.assertEqual((review.shift, review.votes), (600, 3))
+        self.assertEqual(changes(review), {3: ["Fin -180 ms"]})
+        cue = review.rows[2]
+        self.assertEqual(cue.after.end - cue.before.end, 420)
+        self.assertEqual(cue.after.text, cue.before.text)
+        page = R.report(review)
+        self.assertIn("<mark>00:00:08,620</mark>", page)
+        self.assertIn("00:00:07,600 → 00:00:08,800", page)
+        self.assertEqual((HERE / "pli.html").read_text(encoding="utf-8"), page)
+        reverse = R.load(pair[::-1])
+        self.assertEqual((reverse.shift, reverse.votes), (-600, 3))
+        self.assertEqual(changes(reverse), {3: ["Fin +180 ms"]})
+
     def test_balises_du_dialogue_inertes(self):
         a = source("1\n00:00:02,000 --> 00:00:02,300\nAvant")
         b = source('1\n00:00:02,000 --> 00:00:02,300\n<i>Ça & là</i><img src="essai"><script>texte</script>')
@@ -408,9 +424,9 @@ def tree(folder):
 
 class Isolated(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory(dir=HERE, prefix="essai-")
+        tmp = tempfile.TemporaryDirectory(prefix="raccord-essai-")
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         self.profile = self.root / "profil"
         self.profile.mkdir()
         config = self.profile / ".gitconfig"
@@ -435,7 +451,7 @@ class Isolated(unittest.TestCase):
 class Commande(Isolated):
     def test_version_et_deux_entrees_du_rapport_principal(self):
         version = self.app("--version")
-        self.assertEqual((version.returncode, version.stdout.strip()), (0, "Raccord SRT 1.1.0"))
+        self.assertEqual((version.returncode, version.stdout.strip()), (0, "Raccord SRT 1.1.1"))
         page = (HERE / "rapport.html").read_text(encoding="utf-8")
         self.assertEqual(page, (HERE / "index.html").read_text(encoding="utf-8"))
         self.assertIn(version.stdout.strip() + " · 12 repères", page)

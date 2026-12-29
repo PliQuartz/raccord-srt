@@ -13,7 +13,7 @@ import stat
 import subprocess
 import sys
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 MAX_BYTES = 4 * 1024 * 1024
 MAX_CUES = 10_000
 MAX_TEXT = 8_192
